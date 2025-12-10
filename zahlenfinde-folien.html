@@ -1,0 +1,730 @@
+
+ <!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>Zahlenfinde-Spiel – Linde Material Handling Style</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f3f4f6;
+      color: #111827;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 24px 12px;
+    }
+
+    .game-container {
+      width: 100%;
+      max-width: 1200px;
+      background: #ffffff;
+      border-radius: 0;
+      padding: 0 0 20px;
+      box-shadow:
+        0 12px 24px rgba(0,0,0,0.18),
+        0 0 0 1px rgba(209,213,219,0.9);
+      border-top: 6px solid #A6192E;
+    }
+
+    .game-header {
+      padding: 14px 24px 10px;
+      border-bottom: 1px solid #e5e7eb;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .title-block h1 {
+      margin: 0;
+      font-size: 1.6rem;
+      letter-spacing: 0.02em;
+      color: #A6192E;
+      font-weight: 700;
+    }
+
+    .title-block p {
+      margin: 4px 0 0;
+      font-size: 0.9rem;
+      color: #4b5563;
+    }
+
+    .info-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .badge,
+    .stat {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      color: #111827;
+    }
+
+    .badge {
+      background: #A6192E;
+      border-color: #A6192E;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .stat-label {
+      color: #6b7280;
+    }
+
+    .controls-row {
+      padding: 10px 24px 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      color: #111827;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.08s ease, box-shadow 0.08s ease,
+                  background 0.12s ease, border 0.12s ease;
+    }
+
+    .btn-primary {
+      border-color: #A6192E;
+      background: #A6192E;
+      color: #f9fafb;
+      font-weight: 600;
+      box-shadow: 0 8px 16px rgba(166,25,46,0.35);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 22px rgba(166,25,46,0.45);
+    }
+
+    .btn-ghost {
+      background: #f9fafb;
+      color: #111827;
+    }
+
+    .btn-ghost:hover {
+      background: #e5e7eb;
+      border-color: #9ca3af;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: #6b7280;
+    }
+
+    .layout-info {
+      font-size: 0.8rem;
+      color: #b91c1c;
+      margin-top: 2px;
+    }
+
+    .board-wrapper {
+      position: relative;
+      margin-top: 8px;
+      padding: 0 24px 0;
+    }
+
+    .board {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      overflow: hidden;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-color: #ffffff;
+    }
+
+    .round-1 { background-image: url("runde1.png"); }
+    .round-2 { background-image: url("runde2.png"); }
+    .round-3 { background-image: url("runde3.png"); }
+
+    .hitbox {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      cursor: pointer;
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+
+    .board.debug .hitbox {
+      background: rgba(99,102,106,0.18);
+      border: 1px solid rgba(99,102,106,0.9);
+    }
+
+    .hitbox.wrong {
+      background: rgba(220,38,38,0.5) !important;
+      border: 1px solid rgba(185,28,28,0.95) !important;
+      animation: shake 0.18s linear;
+    }
+
+    .hitbox.correct {
+      background: rgba(34,197,94,0.5) !important;
+      border: 1px solid rgba(22,163,74,0.95) !important;
+    }
+
+    @keyframes shake {
+      0% { transform: translate(-50%, -50%) translateX(0); }
+      25% { transform: translate(-50%, -50%) translateX(-3px); }
+      50% { transform: translate(-50%, -50%) translateX(3px); }
+      75% { transform: translate(-50%, -50%) translateX(-2px); }
+      100% { transform: translate(-50%, -50%) translateX(0); }
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(17,24,39,0.55), rgba(17,24,39,0.8));
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .overlay-card {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 20px 22px;
+      border: 1px solid #d1d5db;
+      max-width: 420px;
+      text-align: center;
+      box-shadow: 0 18px 36px rgba(0,0,0,0.35);
+    }
+
+    .overlay-card h2 {
+      margin-top: 0;
+      margin-bottom: 8px;
+      font-size: 1.5rem;
+      color: #A6192E;
+    }
+
+    .overlay-card p {
+      margin: 4px 0;
+      font-size: 0.95rem;
+      color: #4b5563;
+    }
+
+    .overlay-card .time-big {
+      font-size: 1.4rem;
+      font-weight: 600;
+      margin: 8px 0 4px;
+      color: #111827;
+    }
+
+    .overlay-buttons {
+      margin-top: 16px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 768px) {
+      .game-container {
+        padding-bottom: 14px;
+      }
+      .title-block h1 {
+        font-size: 1.35rem;
+      }
+      .board-wrapper {
+        padding: 0 12px;
+      }
+      .board {
+        aspect-ratio: 9 / 16;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="game-container">
+  <div class="game-header">
+    <div class="title-block">
+      <h1>Zahlenfinde-Spiel</h1>
+      <p>Finde die Zahlen von <strong>1 bis 49</strong> – Layout aus deinen Linde-Folien.</p>
+    </div>
+    <div class="info-grid">
+      <div class="badge">
+        🎯 <span id="round-label">Runde 1 / 3</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Nächste Zahl:</span>
+        <span id="next-number">1</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Restzeit:</span>
+        <span id="round-time">01:00.0</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Gesamtzeit:</span>
+        <span id="total-time">00:00.0</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls-row">
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <button class="btn btn-primary" id="start-btn">Spiel starten</button>
+      <button class="btn btn-ghost" id="restart-btn">Neustarten</button>
+    </div>
+    <div>
+      <div class="hint" id="hint-text">
+        🔷 Runde 1: Viele Zahlen, aber du klickst nur 1–49 in der richtigen Reihenfolge.
+      </div>
+      <div class="layout-info" id="layout-info" style="display:none;"></div>
+    </div>
+  </div>
+
+  <div class="board-wrapper">
+    <div class="board round-1" id="board"></div>
+
+    <div class="overlay" id="overlay">
+      <div class="overlay-card" id="overlay-content">
+        <h2>Bereit für das Zahlenfinde-Spiel?</h2>
+        <p>Die Zahlen siehst du genau wie auf deinen Linde-Folien.</p>
+        <p>Pro Runde hast du <strong>1 Minute</strong> Zeit.</p>
+        <div class="overlay-buttons">
+          <button class="btn btn-primary" id="overlay-start">Los geht's 🚀</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // --- Konfiguration der Runden ---
+  const rounds = [
+    {
+      id: 1,
+      label: "Runde 1 / 3",
+      description: "🔷 Runde 1: Viele Zahlen, aber du klickst nur 1–49 in der richtigen Reihenfolge.",
+      backgroundClass: "round-1",
+      maxNumber: 49
+    },
+    {
+      id: 2,
+      label: "Runde 2 / 3",
+      description: "🔷 Runde 2: Nur Zahlen 1–49 – keine Ablenkung mehr.",
+      backgroundClass: "round-2",
+      maxNumber: 49
+    },
+    {
+      id: 3,
+      label: "Runde 3 / 3",
+      description: "🔷 Runde 3: Gleiche Zahlen 1–49 – aber geordneter Aufbau.",
+      backgroundClass: "round-3",
+      maxNumber: 49
+    }
+  ];
+
+  const board = document.getElementById("board");
+  const roundLabel = document.getElementById("round-label");
+  const nextNumberSpan = document.getElementById("next-number");
+  const roundTimeSpan = document.getElementById("round-time");
+  const totalTimeSpan = document.getElementById("total-time");
+  const hintText = document.getElementById("hint-text");
+
+  const startBtn = document.getElementById("start-btn");
+  const restartBtn = document.getElementById("restart-btn");
+  const overlay = document.getElementById("overlay");
+  const overlayContent = document.getElementById("overlay-content");
+
+  let currentRoundIndex = 0;
+  let expectedNumber = 1;
+  let playing = false;
+
+  // Countdown: 1 Minute pro Runde
+  const COUNTDOWN_DURATION = 60000; // 60.000 ms
+  let roundRemainingMs = COUNTDOWN_DURATION;
+  let totalSpentMs = 0;
+
+  // Punkte pro Runde (wie weit gekommen)
+  let roundScores = [0, 0, 0];
+
+  let timerInterval = null;
+  let lastTickTime = null;
+
+  function currentRound() { return rounds[currentRoundIndex]; }
+  function lsKey(roundId) { return "zahlenfinde_layout_r" + roundId; }
+
+  function formatTime(ms) {
+    if (ms < 0) ms = 0;
+    const totalSeconds = ms / 1000;
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = Math.floor(totalSeconds % 60);
+    const tenths = Math.floor((totalSeconds * 10) % 10);
+    const mm = String(minutes).padStart(2, "0");
+    const ss = String(seconds).padStart(2, "0");
+    return `${mm}:${ss}.${tenths}`;
+  }
+
+  function updateTimers() {
+    roundTimeSpan.textContent = formatTime(roundRemainingMs);
+    totalTimeSpan.textContent = formatTime(totalSpentMs);
+  }
+
+  function startTimer() {
+    stopTimer(false); // nichts zur Gesamtzeit addieren
+    roundRemainingMs = COUNTDOWN_DURATION;
+    lastTickTime = performance.now();
+
+    timerInterval = setInterval(() => {
+      const now = performance.now();
+      const delta = now - lastTickTime;
+      lastTickTime = now;
+
+      roundRemainingMs -= delta;
+      if (roundRemainingMs <= 0) {
+        // Zeit ist um
+        totalSpentMs += COUNTDOWN_DURATION;
+        roundRemainingMs = 0;
+        updateTimers();
+        stopTimer(false);
+        handleTimeUp();
+        return;
+      }
+      updateTimers();
+    }, 80);
+  }
+
+  function stopTimer(addToTotal = true) {
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+    if (addToTotal && lastTickTime !== null) {
+      const used = COUNTDOWN_DURATION - roundRemainingMs;
+      if (used > 0) totalSpentMs += used;
+    }
+    lastTickTime = null;
+    updateTimers();
+  }
+
+  function resetTimes() {
+    totalSpentMs = 0;
+    roundRemainingMs = COUNTDOWN_DURATION;
+    updateTimers();
+  }
+
+  function loadLayout(roundId) {
+    const raw = localStorage.getItem(lsKey(roundId));
+    if (!raw) return null;
+    try { return JSON.parse(raw); } catch (e) { return null; }
+  }
+
+  function setHint() {
+    hintText.textContent = currentRound().description;
+  }
+
+  function buildBoardPlay() {
+    const r = currentRound();
+    const layout = loadLayout(r.id);
+    board.className = "board " + r.backgroundClass;
+    board.innerHTML = "";
+    board.onclick = null;
+
+    if (!layout || layout.length === 0) {
+      const info = document.createElement("div");
+      info.style.position = "absolute";
+      info.style.inset = "0";
+      info.style.display = "flex";
+      info.style.alignItems = "center";
+      info.style.justifyContent = "center";
+      info.style.textAlign = "center";
+      info.style.background = "rgba(249,250,251,0.9)";
+      info.style.fontSize = "1rem";
+      info.style.padding = "20px";
+      info.innerHTML = "Für diese Runde ist noch kein Layout hinterlegt.<br><br><strong>Bitte wenden Sie sich an den Trainer.</strong>";
+      board.appendChild(info);
+      return;
+    }
+
+    layout.forEach(h => {
+      const btn = document.createElement("button");
+      btn.className = "hitbox";
+      btn.dataset.number = String(h.number);
+      btn.style.left   = h.x + "%";
+      btn.style.top    = h.y + "%";
+      btn.style.width  = (h.w || 4) + "%";
+      btn.style.height = (h.h || 7) + "%";
+      btn.addEventListener("click", onHitboxClick);
+      board.appendChild(btn);
+    });
+  }
+
+  function startRoundPlay() {
+    const r = currentRound();
+    roundLabel.textContent = r.label;
+    expectedNumber = 1;
+    nextNumberSpan.textContent = "1";
+    setHint();
+    roundRemainingMs = COUNTDOWN_DURATION;
+    updateTimers();
+    buildBoardPlay();
+    playing = true;
+    startTimer();  // Timer startet NUR hier
+  }
+
+  // Klick-Verhalten:
+  // ❌ falsche Zahl → kurz rot aufblinken, dann wieder normal
+  // ✅ richtige, wenn dran → dauerhaft grün, nicht mehr klickbar
+  function onHitboxClick(e) {
+    if (!playing) return;
+    const btn = e.currentTarget;
+    const num = parseInt(btn.dataset.number, 10);
+
+    if (num !== expectedNumber) {
+      btn.classList.add("wrong");
+      setTimeout(() => {
+        btn.classList.remove("wrong");
+      }, 250);
+      return;
+    }
+
+    btn.classList.remove("wrong");
+    btn.classList.add("correct");
+    btn.style.pointerEvents = "none";
+
+    expectedNumber++;
+    const r = currentRound();
+    if (expectedNumber <= r.maxNumber) {
+      nextNumberSpan.textContent = String(expectedNumber);
+    } else {
+      nextNumberSpan.textContent = "-";
+      handleRoundFinished();
+    }
+  }
+
+  // End-Auswertung nach Runde 3: nur Punktzahl je Runde
+  function showFinalScores() {
+    const s1 = roundScores[0] ?? 0;
+    const s2 = roundScores[1] ?? 0;
+    const s3 = roundScores[2] ?? 0;
+
+    overlay.style.display = "flex";
+    overlayContent.innerHTML = `
+      <div class="overlay-card">
+        <h2>📊 Auswertung</h2>
+        <p>Runde 1: <b>${s1} / 49</b></p>
+        <p>Runde 2: <b>${s2} / 49</b></p>
+        <p>Runde 3: <b>${s3} / 49</b></p>
+        <br>
+        <p style="font-size:.9rem;color:#444;">
+          Wenn Zahlen sortiert und geordnet sind,<br>
+          lassen sie sich viel besser wiederfinden. 🙂 
+        </p>
+        <div class="overlay-buttons">
+          <button class="btn btn-primary" id="final-restart">Neustart 🔁</button>
+        </div>
+      </div>
+    `;
+    document.getElementById("final-restart").addEventListener("click", () => {
+      restartGame();
+    });
+  }
+
+  // Erklärung vor der nächsten Runde (für Runde 2 & 3)
+  function showNextRoundIntro(nextRoundIndex, reasonText) {
+    const rNext = rounds[nextRoundIndex];
+    let infoText = "";
+
+    if (rNext.id === 2) {
+      infoText = `
+        <p><b>Runde 2:</b> Jetzt verschwinden die Ablenkungen.</p>
+        <p>Es bleiben nur noch die Zahlen 1–49 auf der Fläche.</p>
+        <p>Das Ziel bleibt gleich – aber die Rahmenbedingungen ändern sich.</p>
+        <br>
+        <p style="font-size:.9rem;color:#444;">
+          Achte darauf, wie sich dein Suchaufwand und dein Tempo verändern.
+        </p>
+      `;
+    } else if (rNext.id === 3) {
+      infoText = `
+        <p><b>Runde 3:</b> Das Spielfeld wird geordneter.</p>
+        <p>Die Zahlen 1–49 sind jetzt strukturierter angeordnet.</p>
+        <br>
+        <p style="font-size:.9rem;color:#444;">
+          Hier spürst du den Effekt von <b>Struktur & 6S</b> am stärksten:<br>
+          Ordnung erleichtert das Finden und erhöht die Geschwindigkeit.
+        </p>
+      `;
+    }
+
+    overlay.style.display = "flex";
+    overlayContent.innerHTML = `
+      <div class="overlay-card" style="max-width:480px;">
+        <h2>Weiter mit Runde ${rNext.id}</h2>
+        <p style="margin-bottom:8px;">${reasonText}</p>
+        <hr style="margin:12px 0;">
+        ${infoText}
+        <div class="overlay-buttons" style="margin-top:18px;">
+          <button class="btn btn-primary" id="start-next-round">
+            Runde ${rNext.id} starten 🚀
+          </button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById("start-next-round").addEventListener("click", () => {
+      overlay.style.display = "none";
+      currentRoundIndex = nextRoundIndex;
+      startRoundPlay();
+    });
+  }
+
+  // Runde normal geschafft (vor Ablauf der Zeit)
+  function handleRoundFinished() {
+    stopTimer(true); // Zeit korrekt verbuchen
+    playing = false;
+
+    const r = currentRound();
+    const isFinal = currentRoundIndex === rounds.length - 1;
+
+    // Punkte: alle 49 geschafft
+    roundScores[currentRoundIndex] = r.maxNumber;
+
+    // Wenn es die letzte Runde ist → direkt End-Auswertung
+    if (isFinal) {
+      showFinalScores();
+      return;
+    }
+
+    // Sonst Erklärung und manuelles Starten der nächsten Runde
+    const nextIndex = currentRoundIndex + 1;
+    const reasonText = "Du hast diese Runde erfolgreich abgeschlossen.";
+    showNextRoundIntro(nextIndex, reasonText);
+  }
+
+  // Zeit abgelaufen → anzeigen, wie weit man gekommen ist, dann ggf. nächste Runde / Ende
+  function handleTimeUp() {
+    playing = false;
+    const r = currentRound();
+    const reached = expectedNumber - 1; // letzte korrekt geschaffte Zahl
+    const isFinal = currentRoundIndex === rounds.length - 1;
+
+    // Punkte für diese Runde speichern
+    roundScores[currentRoundIndex] = Math.max(0, reached);
+
+    // Wenn letzte Runde → direkt End-Auswertung
+    if (isFinal) {
+      showFinalScores();
+      return;
+    }
+
+    // Erklärung + Hinweis auf erreichte Zahl, dann nächste Runde starten lassen
+    const nextIndex = currentRoundIndex + 1;
+    const reasonText = `Zeit abgelaufen – du bist bis Zahl ${reached} von ${r.maxNumber} gekommen.`;
+    showNextRoundIntro(nextIndex, reasonText);
+  }
+
+  function restartGame() {
+    stopTimer(false);
+    resetTimes();
+    currentRoundIndex = 0;
+    expectedNumber = 1;
+    nextNumberSpan.textContent = "1";
+    setHint();
+    playing = false;
+    roundScores = [0, 0, 0];
+    showIntro();
+  }
+
+  function showIntro() {
+    overlay.style.display = "flex";
+    overlayContent.innerHTML = `
+      <div class="overlay-card" style="max-width:480px;">
+        <h2>Willkommen beim 6S-Praxisspiel</h2>
+
+        <p style="color:#444; line-height:1.5; margin-bottom:12px;">
+          Dieses Spiel steht im Zusammenhang mit unserer <b>6S-Arbeitsweise</b>  
+          und lässt sich direkt auf den Arbeitsalltag übertragen.
+        </p>
+
+        <p style="color:#444; font-size:.95rem; line-height:1.5;">
+          Es geht um <b>Struktur, Suchaufwand</b>  
+          und darum, wie Ordnung unsere Geschwindigkeit beeinflusst.
+        </p>
+
+        <p style="margin-top:14px; color:#111; font-size:.95rem;">
+          Du wirst gleich selbst erleben,  
+          wie sich unterschiedliche Rahmenbedingungen auf die gleiche Aufgabe auswirken.
+        </p>
+
+        <hr style="margin:14px 0; border:none; border-top:1px solid #e5e7eb;">
+
+        <p style="margin-top:6px; font-size:.95rem; color:#111; font-weight:600;">
+          Kurze Spielanleitung:
+        </p>
+        <p style="font-size:.9rem; color:#444; text-align:left; line-height:1.4; margin:4px 0 0;">
+          • Es gibt <b>3 Runden</b> mit je <b>1 Minute</b>.<br>
+          • Du klickst die Zahlen <b>1 bis 49 in der richtigen Reihenfolge</b> an.<br>
+          • Die Bedingungen verändern sich von Runde zu Runde.<br>
+          • Am Ende siehst du, wie weit du in jeder Runde gekommen bist.
+        </p>
+
+        <p style="margin-top:10px; font-size:.85rem; color:#6b7280;">
+          Wenn du bereit bist, starte Runde 1.
+        </p>
+
+        <div class="overlay-buttons" style="margin-top:18px;">
+          <button class="btn btn-primary" id="overlay-start-inner">
+            Runde 1 starten 🚀
+          </button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById("overlay-start-inner").addEventListener("click", () => {
+      overlay.style.display = "none";
+      currentRoundIndex = 0;
+      startRoundPlay();
+    });
+  }
+
+  // --- Events ---
+  startBtn.addEventListener("click", () => {
+    // Start-Button oben: zeigt nur das Intro, Spiel startet erst im Dialog
+    if (!playing) {
+      showIntro();
+    }
+  });
+
+  restartBtn.addEventListener("click", () => restartGame());
+
+  // Initial
+  setHint();
+  resetTimes();
+  showIntro();
+  buildBoardPlay();
+</script>
+</body>
+</html>
